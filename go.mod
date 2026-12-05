@@ -9,7 +9,7 @@ require (
 	github.com/ebitengine/purego v0.11.3
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/pkg/browser v0.0.0-20240102092130-5ac0b6a4141c
-	go.mattglei.ch/timber v1.9.0
+	go.mattglei.ch/timber v1.10.1
 )
 
 require (
