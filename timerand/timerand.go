@@ -7,8 +7,11 @@ import (
 	"math/big"
 	"os"
 	"os/exec"
+	"os/signal"
 	"strconv"
 	"strings"
+	"sync"
+	"syscall"
 	"time"
 
 	"go.mattglei.ch/scripts/internal/logger"
@@ -16,8 +19,16 @@ import (
 	"go.mattglei.ch/timber"
 )
 
+const (
+	reverseVideoOn  = "\x1b[?5h"
+	reverseVideoOff = "\x1b[?5l"
+)
+
+var flashes sync.WaitGroup
+
 func main() {
 	logger.Setup()
+	restoreScreenOnInterrupt()
 
 	scanner := bufio.NewScanner(os.Stdin)
 
@@ -75,6 +86,7 @@ func main() {
 		waitAndNotify(waitTime, progress, notification)
 	}
 
+	flashes.Wait()
 	timber.Done("all done")
 }
 
@@ -104,6 +116,7 @@ func waitAndNotify(waitTime time.Duration, progress string, notification string)
 
 	time.Sleep(waitTime)
 	timber.DoneSince(start, "sending notification")
+	flashes.Go(flashScreen)
 
 	err := exec.Command(
 		"osascript", "-e",
@@ -122,4 +135,23 @@ func waitAndNotify(waitTime time.Duration, progress string, notification string)
 			timber.Fatal(err, "failed to play ping sound")
 		}
 	}
+}
+
+func flashScreen() {
+	for range 5 {
+		fmt.Print(reverseVideoOn)
+		time.Sleep(time.Second)
+		fmt.Print(reverseVideoOff)
+		time.Sleep(time.Second)
+	}
+}
+
+func restoreScreenOnInterrupt() {
+	signals := make(chan os.Signal, 1)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+	go func() {
+		<-signals
+		fmt.Print(reverseVideoOff)
+		os.Exit(130)
+	}()
 }
