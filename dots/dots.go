@@ -37,6 +37,7 @@ var (
 			"zed",
 			"codebook",
 			"ghostty",
+			"kitty",
 			"raycast/script-commands",
 		},
 	}
