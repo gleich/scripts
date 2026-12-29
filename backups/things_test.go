@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"net/url"
 	"reflect"
 	"strings"
@@ -71,11 +72,30 @@ func TestCompleteChecklist(t *testing.T) {
 	}
 }
 
+func TestCompleteChecklistReportsCanceledItem(t *testing.T) {
+	items := []checklistItem{
+		{Title: "Strava"},
+		{Title: "GitHub", Status: 2},
+	}
+	_, changed, err := completeChecklist(items, "GitHub")
+	if !errors.Is(err, errChecklistItemCanceled) {
+		t.Fatalf("got %v, want %v", err, errChecklistItemCanceled)
+	}
+	if changed {
+		t.Fatal("canceled item should not require an update")
+	}
+
+	items[0] = checklistItem{Title: "GitHub"}
+	_, _, err = completeChecklist(items, "GitHub")
+	if err == nil || errors.Is(err, errChecklistItemCanceled) {
+		t.Fatalf("got %v, want a duplicate item error", err)
+	}
+}
+
 func TestCompleteChecklistRejectsInvalidItems(t *testing.T) {
 	cases := map[string][]checklistItem{
 		"missing":   {{Title: "Strava"}},
 		"duplicate": {{Title: "GitHub"}, {Title: "GitHub"}},
-		"canceled":  {{Title: "GitHub", Status: 2}},
 		"unknown":   {{Title: "GitHub", Status: 1}},
 		"too many":  make([]checklistItem, 101),
 	}

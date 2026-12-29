@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -113,9 +114,12 @@ func main() {
 					checklist = backup.name
 				}
 				err = completeBackupChecklist(home, checklist)
-				if err != nil {
+				switch {
+				case errors.Is(err, errChecklistItemCanceled):
+					timber.Info(grey.Render(fmt.Sprintf("%s left canceled in Things", checklist)))
+				case err != nil:
 					timber.Errorf(err, "failed to check off %s in Things", checklist)
-				} else {
+				default:
 					timber.Donef("%s checked off in Things", checklist)
 				}
 				break

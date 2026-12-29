@@ -28,7 +28,8 @@ The API replaces the checklist; the command preserves its titles, order, and
 completed/canceled states. Avoid editing the checklist while backups is running.
 This depends on Things' internal database schema.
 
-Already checked items require no update. Missing or duplicate items, missing
+Already checked items require no update. Canceled items stay canceled, and their
+backups still run. Missing or duplicate items, missing
 configuration, and Things errors are reported without stopping subsequent backups.
 The parent Backups task remains open. Completion is confirmed by reading the
 checklist back after the update.

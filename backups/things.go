@@ -23,6 +23,8 @@ tell application "Things3"
 end tell
 `
 
+var errChecklistItemCanceled = errors.New("checklist item is canceled")
+
 type checklistItem struct {
 	Title  string `json:"title"`
 	Status int    `json:"status"`
@@ -163,6 +165,7 @@ func completeChecklist(items []checklistItem, name string) ([]thingsChecklistIte
 	checklist := make([]thingsChecklistItem, 0, len(items))
 	matches := 0
 	changed := false
+	canceled := false
 	for _, item := range items {
 		if item.Status != 0 && item.Status != 2 && item.Status != 3 {
 			return nil, false, fmt.Errorf("unknown checklist status %d for %q", item.Status, item.Title)
@@ -174,9 +177,7 @@ func completeChecklist(items []checklistItem, name string) ([]thingsChecklistIte
 		}
 		if item.Title == name {
 			matches++
-			if attributes.Canceled {
-				return nil, false, fmt.Errorf("checklist item %q is canceled", name)
-			}
+			canceled = attributes.Canceled
 			changed = !attributes.Completed
 			attributes.Completed = true
 		}
@@ -187,6 +188,9 @@ func completeChecklist(items []checklistItem, name string) ([]thingsChecklistIte
 	}
 	if matches != 1 {
 		return nil, false, fmt.Errorf("expected one checklist item named %q, found %d", name, matches)
+	}
+	if canceled {
+		return nil, false, errChecklistItemCanceled
 	}
 	return checklist, changed, nil
 }
